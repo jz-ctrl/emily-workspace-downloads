@@ -66,8 +66,10 @@ if ($exeStatus -eq 404) {
 Assert-UrlReachable $zipUrl
 Assert-UrlReachable $manifestUrl
 
-$manifestResp = Invoke-WebRequest -Uri $manifestUrl -UseBasicParsing
-$manifest = $manifestResp.Content | ConvertFrom-Json
+# GitHub serves release files as binary data, so save the manifest and read it as text.
+$manifestPath = Join-Path $env:RUNNER_TEMP "release\manifest.json"
+Invoke-WebRequest -Uri $manifestUrl -OutFile $manifestPath -UseBasicParsing
+$manifest = Get-Content $manifestPath -Raw | ConvertFrom-Json
 if ($manifest.version -ne "2026.12.16.22") {
     throw "manifest.json version mismatch: $($manifest.version)"
 }
