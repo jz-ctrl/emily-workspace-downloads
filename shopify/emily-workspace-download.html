@@ -1,0 +1,46 @@
+<main id="emily-workspace-downloads" aria-labelledby="emily-dl-heading">
+  <h1 id="emily-dl-heading">EMILY Assistant Workspace Downloads (Windows 2026.12.16.22)</h1>
+  <p>
+    Current Windows release: <strong>2026.12.16.22</strong> (tag <code>v2026.12.16.22</code>).
+  </p>
+
+  <section aria-labelledby="emily-primary-downloads">
+    <h2 id="emily-primary-downloads">Primary Release Assets</h2>
+    <ul>
+      <li>
+        <a href="https://github.com/jz-ctrl/emily-workspace-downloads/releases/download/v2026.12.16.22/Install-EMILY-Workspace.exe">
+          Download Install-EMILY-Workspace.exe (One-click Windows installer for 2026.12.16.22)
+        </a>
+      </li>
+      <li>
+        <a href="https://github.com/jz-ctrl/emily-workspace-downloads/releases/download/v2026.12.16.22/EMILY-Workspace-Update-2026.12.16.22.zip">
+          Download EMILY-Workspace-Update-2026.12.16.22.zip (163 files, includes Install-EMILY.ps1 and VERSION.txt)
+        </a>
+      </li>
+      <li>
+        <a href="https://github.com/jz-ctrl/emily-workspace-downloads/releases/download/v2026.12.16.22/manifest.json">
+          Download manifest.json (release metadata and checksum)
+        </a>
+      </li>
+      <li>
+        <a href="https://github.com/jz-ctrl/emily-workspace-downloads/releases/tag/v2026.12.16.22">
+          View Release v2026.12.16.22 on GitHub
+        </a>
+      </li>
+    </ul>
+  </section>
+
+  <section aria-labelledby="emily-checksum">
+    <h2 id="emily-checksum">SHA-256 Verification</h2>
+    <p><code>b7c223bad4470fceaf6df01742d23cd7068c3716b5d99a0c37e0dab62c01c6da</code></p>
+  </section>
+
+  <section aria-labelledby="emily-install-steps">
+    <h2 id="emily-install-steps">Installation</h2>
+    <ol>
+      <li>Double-click <code>Install-EMILY-Workspace.exe</code> to run the one-click Windows installer for 2026.12.16.22 (default target: <code>%LOCALAPPDATA%\EMILY</code>; self-elevates as needed).</li>
+      <li>Alternative ZIP install: extract <code>EMILY-Workspace-Update-2026.12.16.22.zip</code> and confirm <code>Install-EMILY.ps1</code> and <code>VERSION.txt</code> are at the root.</li>
+      <li>Run <code>powershell -ExecutionPolicy Bypass -File .\Install-EMILY.ps1</code> with optional switches <code>-NoLaunch</code>, <code>-SkipVoskDownload</code>, <code>-NoWakeWord</code>, <code>-NoShortcuts</code>, <code>-SkipTailscale</code>.</li>
+    </ol>
+  </section>
+</main>

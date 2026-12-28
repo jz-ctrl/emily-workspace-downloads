@@ -1,0 +1,100 @@
+name: PR Build Windows Installer
+
+on:
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  build-and-verify:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout PR
+        uses: actions/checkout@v4
+
+      - name: Download and verify v2026.12.16.22 release assets
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          $tag = "v2026.12.16.22"
+          $zipName = "EMILY-Workspace-Update-2026.12.16.22.zip"
+          $expectedSha = "B7C223BAD4470FCEAF6DF01742D23CD7068C3716B5D99A0C37E0DAB62C01C6DA"
+          $baseUrl = "https://github.com/jz-ctrl/emily-workspace-downloads/releases/download/$tag"
+
+          New-Item -ItemType Directory -Force -Path "$env:RUNNER_TEMP\release" | Out-Null
+          Invoke-WebRequest -Uri "$baseUrl/$zipName" -OutFile "$env:RUNNER_TEMP\release\$zipName"
+          Invoke-WebRequest -Uri "$baseUrl/manifest.json" -OutFile "$env:RUNNER_TEMP\release\manifest.json"
+
+          $actualSha = (Get-FileHash -Path "$env:RUNNER_TEMP\release\$zipName" -Algorithm SHA256).Hash.ToUpperInvariant()
+          if ($actualSha -ne $expectedSha) {
+            throw "SHA256 mismatch: expected $expectedSha, got $actualSha"
+          }
+
+          $manifest = Get-Content "$env:RUNNER_TEMP\release\manifest.json" -Raw | ConvertFrom-Json
+          if ($manifest.version -ne "2026.12.16.22" -or $manifest.zip_name -ne $zipName) {
+            throw "manifest.json version or zip_name mismatch"
+          }
+
+          Expand-Archive -Path "$env:RUNNER_TEMP\release\$zipName" -DestinationPath "$env:RUNNER_TEMP\payload" -Force
+          foreach ($req in @("Install-EMILY.ps1", "VERSION.txt")) {
+            if (-not (Test-Path "$env:RUNNER_TEMP\payload\$req")) {
+              throw "Missing required payload file: $req"
+            }
+          }
+
+      - name: Compile Install-EMILY-Workspace.exe with .NET Framework csc.exe
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          $fwDir = "C:\Windows\Microsoft.NET\Framework64\v4.0.30319"
+          $csc = Join-Path $fwDir "csc.exe"
+          $compDll = Join-Path $fwDir "System.IO.Compression.dll"
+          $fsDll = Join-Path $fwDir "System.IO.Compression.FileSystem.dll"
+          foreach ($p in @($csc, $compDll, $fsDll)) {
+            if (-not (Test-Path $p)) {
+              throw "Required compiler/assembly not found: $p"
+            }
+          }
+
+          $outDir = "$env:RUNNER_TEMP\out"
+          New-Item -ItemType Directory -Force -Path $outDir | Out-Null
+          $zipPath = "$env:RUNNER_TEMP\release\EMILY-Workspace-Update-2026.12.16.22.zip"
+          $exePath = "$outDir\Install-EMILY-Workspace.exe"
+
+          & $csc /nologo /target:winexe /optimize+ `
+            /r:System.Windows.Forms.dll `
+            /r:"$compDll" `
+            /r:"$fsDll" `
+            /resource:"$zipPath,EMILY_PAYLOAD_ZIP" `
+            /out:"$exePath" `
+            "src\launcher\InstallLauncher.cs"
+
+          if ($LASTEXITCODE -ne 0 -or -not (Test-Path $exePath)) {
+            throw "Launcher compilation failed"
+          }
+
+      - name: Safe smoke test (--verify-only, no install)
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          $exePath = "$env:RUNNER_TEMP\out\Install-EMILY-Workspace.exe"
+          $proc = Start-Process -FilePath $exePath -ArgumentList "--verify-only" -Wait -PassThru
+          if ($proc.ExitCode -ne 0) {
+            throw "Launcher verify-only check failed with exit code $($proc.ExitCode)"
+          }
+
+      - name: Run download link and manifest verification tests
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          & "tests\verify-downloads.ps1"
+
+      - name: Upload Install-EMILY-Workspace.exe artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Install-EMILY-Workspace-2026.12.16.22
+          path: ${{ runner.temp }}/out/Install-EMILY-Workspace.exe
+          if-no-files-found: error
